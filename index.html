@@ -76,6 +76,16 @@ input[type=text],input[inputmode]{min-height:48px;border:1px solid var(--trait);
 .ligne:last-child{border-bottom:0}
 .ligne .date{color:var(--doux)}
 .ligne .mt{font-weight:600;text-align:right}
+.ligne .nom{border:0;background:none;padding:6px 0;text-align:left;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.ligne .nom small{color:var(--doux);font-size:14px}
+.ligne.hors .mt{color:var(--doux);font-weight:400}
+.case{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--encre)}
+.case input{width:22px;height:22px;margin:0;accent-color:var(--espresso)}
+.autre .case{grid-column:1/-1}
+.reglage .case{grid-column:1/-1;margin-top:-4px}
+#hors{max-width:640px;margin:10px auto 0;font-size:15px;color:rgba(251,245,234,.8);text-align:center}
+#hors[hidden]{display:none}
+.hist small{grid-column:1/-1;color:var(--doux);font-size:14px;margin-top:-8px}
 .suppr{width:44px;height:44px;border:0;background:none;color:var(--doux);font-size:24px;border-radius:10px}
 details{margin-top:24px;border-top:1px solid var(--trait);padding-top:8px}
 summary{font-size:20px;font-weight:700;min-height:48px;display:flex;align-items:center}
@@ -119,6 +129,7 @@ label{display:block;color:var(--doux);margin:12px 0 4px}
     <div><span id="parJourLib">Par jour</span><b id="parJour" class="num">—</b></div>
     <div><span>Jours</span><b id="jours" class="num">—</b></div>
   </div>
+  <p id="hors" hidden></p>
   <div id="alerte"></div>
 </header>
 
@@ -129,6 +140,7 @@ label{display:block;color:var(--doux);margin:12px 0 4px}
     <form class="autre" id="formAutre">
       <input type="text" id="autreNom" placeholder="Autre dépense" aria-label="Libellé" autocomplete="off">
       <input type="text" id="autreMt" inputmode="decimal" placeholder="Montant €" aria-label="Montant en euros" autocomplete="off">
+      <label class="case"><input type="checkbox" id="autreHors"> Hors budget (noté, mais pas décompté)</label>
       <button class="btn">Ajouter</button>
     </form>
   </section>
@@ -136,6 +148,7 @@ label{display:block;color:var(--doux);margin:12px 0 4px}
   <section class="zone">
     <h2 id="titreListe">Ce mois-ci</h2>
     <div id="liste"></div>
+    <p class="note" id="noteListe" hidden>Touche le nom d'une dépense pour la passer hors budget, ou l'y remettre.</p>
   </section>
 
   <details>
@@ -223,7 +236,8 @@ function dire(texte, annulable){
 function rendre(){
   const cle = cleMois(moisAffiche), estCourant = cle === cleMois(new Date());
   const liste = depenses.filter(d=>d.date.slice(0,7)===cle).sort((a,b)=> b.date.localeCompare(a.date) || b.cree-a.cree);
-  const total = liste.reduce((s,d)=>s+d.montant,0);
+  const total = liste.filter(d=>!d.horsBudget).reduce((s,d)=>s+d.montant,0);
+  const totalHors = liste.filter(d=>d.horsBudget).reduce((s,d)=>s+d.montant,0);
   const budget = budgetDu(cle), reste = budget - total;
   const part = budget>0 ? Math.max(0,Math.min(1,reste/budget)) : 0;
   const finMois = new Date(moisAffiche.getFullYear(), moisAffiche.getMonth()+1, 0).getDate();
@@ -243,6 +257,9 @@ function rendre(){
   $("parJour").textContent = estCourant ? (reste>0 ? euro(reste/joursRestants) : euro(0)) : euro(budget);
   $("jours").textContent = joursRestants;
 
+  $("hors").hidden = !(totalHors>0);
+  $("hors").textContent = "Hors budget : "+euro(totalHors)+" · total réel "+euro(total+totalHors);
+
   const al = $("alerte");
   al.className = ""; al.textContent = "";
   if(reste<0){ al.className="depasse"; al.textContent = "Budget dépassé de "+euro(-reste)+"."; }
@@ -252,19 +269,22 @@ function rendre(){
   $("titreListe").textContent = estCourant ? "Ce mois-ci" : "Dépenses de "+nomMois(moisAffiche);
 
   $("raccourcis").innerHTML = reglages.raccourcis.map((r,i)=>
-    `<button class="raccourci" data-i="${i}"><b>${esc(r.nom)}</b><span class="num">${euro(r.montant)}</span></button>`).join("");
+    `<button class="raccourci" data-i="${i}"><b>${esc(r.nom)}</b><span class="num">${euro(r.montant)}${r.horsBudget?" · hors budget":""}</span></button>`).join("");
 
   $("liste").innerHTML = liste.length
-    ? `<div class="liste">${liste.map(d=>`<div class="ligne"><span class="date num">${d.date.slice(8,10)}/${d.date.slice(5,7)}</span><span>${esc(d.nom)}</span><span class="mt num">${euro(d.montant)}</span><button class="suppr" data-suppr="${d.id}" aria-label="Supprimer ${esc(d.nom)}">×</button></div>`).join("")}</div>`
+    ? `<div class="liste">${liste.map(d=>`<div class="ligne${d.horsBudget?" hors":""}"><span class="date num">${d.date.slice(8,10)}/${d.date.slice(5,7)}</span><button class="nom" data-bascule="${d.id}" aria-label="${esc(d.nom)}, ${d.horsBudget?"hors budget":"dans le budget"}. Changer"><span>${esc(d.nom)}</span>${d.horsBudget?"<small>hors budget</small>":""}</button><span class="mt num">${euro(d.montant)}</span><button class="suppr" data-suppr="${d.id}" aria-label="Supprimer ${esc(d.nom)}">×</button></div>`).join("")}</div>`
     : `<div class="vide">Aucune dépense enregistrée${estCourant?" ce mois-ci":""}.</div>`;
+  $("noteListe").hidden = !liste.length;
 
   const moisPasses = [...new Set(depenses.map(d=>d.date.slice(0,7)))].filter(k=>k<cleMois(new Date())).sort().reverse();
   $("historique").innerHTML = moisPasses.length ? moisPasses.map(k=>{
-    const t = depenses.filter(d=>d.date.slice(0,7)===k).reduce((s,d)=>s+d.montant,0);
+    const dm = depenses.filter(d=>d.date.slice(0,7)===k);
+    const t = dm.filter(d=>!d.horsBudget).reduce((s,d)=>s+d.montant,0);
+    const th = dm.filter(d=>d.horsBudget).reduce((s,d)=>s+d.montant,0);
     const [a,m] = k.split("-");
     const bm = budgetDu(k);
     const w = bm>0 ? Math.min(100, t/bm*100) : 0;
-    return `<div class="hist"><span>${esc(majuscule(nomMois(new Date(+a,+m-1,1))))}</span><div class="barre"><i class="${t>bm?"trop":""}" style="width:${w}%"></i></div><b class="num">${euro(t)}</b></div>`;
+    return `<div class="hist"><span>${esc(majuscule(nomMois(new Date(+a,+m-1,1))))}</span><div class="barre"><i class="${t>bm?"trop":""}" style="width:${w}%"></i></div><b class="num">${euro(t)}</b>${th>0?`<small>+ ${euro(th)} hors budget</small>`:""}</div>`;
   }).join("") : `<p class="note">L'historique apparaîtra le mois prochain.</p>`;
 }
 
@@ -275,29 +295,38 @@ function rendreReglages(){
   $("budgetMois").value = bm ? String(bm).replace(".",",") : "";
   $("budgetMois").placeholder = "Habituel : " + euro(reglages.budget);
   $("listeRaccourcis").innerHTML = reglages.raccourcis.map((r,i)=>
-    `<div class="reglage"><input type="text" data-nom="${i}" value="${esc(r.nom)}" aria-label="Nom du raccourci" autocomplete="off"><input type="text" inputmode="decimal" data-mt="${i}" value="${String(r.montant).replace(".",",")}" aria-label="Montant" autocomplete="off"><button type="button" class="suppr" data-retirer="${i}" aria-label="Retirer ce raccourci">×</button></div>`).join("");
+    `<div class="reglage"><input type="text" data-nom="${i}" value="${esc(r.nom)}" aria-label="Nom du raccourci" autocomplete="off"><input type="text" inputmode="decimal" data-mt="${i}" value="${String(r.montant).replace(".",",")}" aria-label="Montant" autocomplete="off"><button type="button" class="suppr" data-retirer="${i}" aria-label="Retirer ce raccourci">×</button><label class="case"><input type="checkbox" data-hors="${i}"${r.horsBudget?" checked":""}> Hors budget</label></div>`).join("");
 }
 
 /* ===== Actions ===== */
-async function ajouter(nom, montant){
+async function ajouter(nom, montant, horsBudget){
   if(!(montant>0)){ dire("Indique un montant."); return; }
   const d = { id:uid(), date:aujourdhui(), cree:Date.now(), nom:nom||"Autre", montant:Math.round(montant*100)/100 };
+  if(horsBudget) d.horsBudget = true;
   depenses.push(d); await ecrire("depenses", d);
   derniere = d.id; rendre();
-  dire(d.nom+" · "+euro(d.montant)+" ajouté", true);
+  dire(d.nom+" · "+euro(d.montant)+(d.horsBudget?" noté hors budget":" ajouté"), true);
 }
 
 $("raccourcis").onclick = e=>{
   const b = e.target.closest("[data-i]"); if(!b) return;
-  const r = reglages.raccourcis[+b.dataset.i]; ajouter(r.nom, r.montant);
+  const r = reglages.raccourcis[+b.dataset.i]; ajouter(r.nom, r.montant, r.horsBudget);
 };
 $("formAutre").onsubmit = e=>{
   e.preventDefault();
   const m = nombre($("autreMt").value);
-  if(m>0){ ajouter($("autreNom").value.trim(), m); $("autreNom").value=""; $("autreMt").value=""; }
+  if(m>0){ ajouter($("autreNom").value.trim(), m, $("autreHors").checked); $("autreNom").value=""; $("autreMt").value=""; $("autreHors").checked=false; }
   else dire("Indique un montant.");
 };
 $("liste").onclick = async e=>{
+  const t = e.target.closest("[data-bascule]");
+  if(t){
+    const d = depenses.find(x=>x.id===t.dataset.bascule); if(!d) return;
+    if(d.horsBudget) delete d.horsBudget; else d.horsBudget = true;
+    await ecrire("depenses", d); rendre();
+    dire(d.nom+(d.horsBudget?" : hors budget.":" : dans le budget."));
+    return;
+  }
   const b = e.target.closest("[data-suppr]"); if(!b) return;
   depenses = depenses.filter(d=>d.id!==b.dataset.suppr);
   await effacer("depenses", b.dataset.suppr); rendre(); dire("Dépense supprimée.");
@@ -314,7 +343,8 @@ $("suiv").onclick = ()=>{ moisAffiche.setMonth(moisAffiche.getMonth()+1); rendre
 function lireReglagesSaisis(){
   return reglages.raccourcis.map((r,i)=>({
     nom: (document.querySelector(`[data-nom="${i}"]`).value.trim() || r.nom),
-    montant: (nombre(document.querySelector(`[data-mt="${i}"]`).value) || r.montant)
+    montant: (nombre(document.querySelector(`[data-mt="${i}"]`).value) || r.montant),
+    horsBudget: document.querySelector(`[data-hors="${i}"]`).checked
   }));
 }
 $("ajoutRaccourci").onclick = ()=>{ reglages.raccourcis = lireReglagesSaisis(); reglages.raccourcis.push({nom:"Nouveau", montant:1}); rendreReglages(); };

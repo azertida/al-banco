@@ -9,6 +9,7 @@ Elle fonctionne dans le navigateur, sans compte ni serveur. Les données restent
 - Afficher le reste du budget du mois dans un anneau, avec le montant dépensé, le montant disponible par jour et les jours restants
 - Prévenir quand il reste moins de 20 % du budget, et signaler un dépassement
 - Ajouter une dépense en un geste grâce aux raccourcis (café, boisson, repas), ou saisir une autre dépense
+- Noter une dépense « hors budget » (par exemple le petit déjeuner au club, qui fait partie de la diète) : elle reste dans la liste et dans le total réel du mois, mais n'est pas décomptée du budget. Un raccourci peut être réglé hors budget, et toucher le nom d'une dépense la fait passer d'un côté à l'autre
 - Annuler le dernier ajout, supprimer une dépense
 - Parcourir les mois précédents et comparer leur total au budget
 - Modifier le budget mensuel et les raccourcis
