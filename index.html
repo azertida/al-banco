@@ -140,7 +140,7 @@ label{display:block;color:var(--doux);margin:12px 0 4px}
     <form class="autre" id="formAutre">
       <input type="text" id="autreNom" placeholder="Autre dépense" aria-label="Libellé" autocomplete="off">
       <input type="text" id="autreMt" inputmode="decimal" placeholder="Montant €" aria-label="Montant en euros" autocomplete="off">
-      <label class="case"><input type="checkbox" id="autreHors"> Hors budget (noté, mais pas décompté)</label>
+      <label class="case"><input type="checkbox" id="autreHors"> Hors budget (HB : noté, mais pas décompté)</label>
       <button class="btn">Ajouter</button>
     </form>
   </section>
@@ -269,7 +269,7 @@ function rendre(){
   $("titreListe").textContent = estCourant ? "Ce mois-ci" : "Dépenses de "+nomMois(moisAffiche);
 
   $("raccourcis").innerHTML = reglages.raccourcis.map((r,i)=>
-    `<button class="raccourci" data-i="${i}"><b>${esc(r.nom)}</b><span class="num">${euro(r.montant)}${r.horsBudget?" · hors budget":""}</span></button>`).join("");
+    `<button class="raccourci" data-i="${i}"${r.horsBudget?` aria-label="${esc(r.nom)}, ${euro(r.montant)}, hors budget"`:""}><b>${esc(r.nom)}</b><span class="num">${euro(r.montant)}${r.horsBudget?" · HB":""}</span></button>`).join("");
 
   $("liste").innerHTML = liste.length
     ? `<div class="liste">${liste.map(d=>`<div class="ligne${d.horsBudget?" hors":""}"><span class="date num">${d.date.slice(8,10)}/${d.date.slice(5,7)}</span><button class="nom" data-bascule="${d.id}" aria-label="${esc(d.nom)}, ${d.horsBudget?"hors budget":"dans le budget"}. Changer"><span>${esc(d.nom)}</span>${d.horsBudget?"<small>hors budget</small>":""}</button><span class="mt num">${euro(d.montant)}</span><button class="suppr" data-suppr="${d.id}" aria-label="Supprimer ${esc(d.nom)}">×</button></div>`).join("")}</div>`
