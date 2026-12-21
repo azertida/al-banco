@@ -52,7 +52,7 @@ header h1{font-size:28px;line-height:1.1;margin:0;font-weight:700}
 .chiffres b{font-size:18px}
 #alerte{max-width:640px;margin:12px auto 0;border-radius:10px;padding:10px 12px;font-weight:600;display:none}
 #alerte.bas{display:block;background:#F0A93B;color:#2B2118}
-#alerte.depasse{display:block;background:#9B2C1F;color:#FBF5EA}
+#alerte.epuise{display:block;background:#F6CFC4;color:#2B2118}
 
 main{max-width:640px;margin:0 auto;padding:0 16px}
 .zone{margin-top:24px}
@@ -248,10 +248,10 @@ function rendre(){
   const C = 2*Math.PI*84, arc = $("arc");
   arc.setAttribute("stroke-dasharray", C);
   arc.setAttribute("stroke-dashoffset", C*(1-part));
-  arc.setAttribute("stroke", reste<0 ? "#E36B5A" : part<0.2 ? "#F0A93B" : "#F1E6D3");
-  $("reste").textContent = euro(Math.abs(reste));
-  $("resteSous").textContent = reste>=0 ? "restants sur "+euro(budget) : "au-delà de "+euro(budget);
-  $("anneau").setAttribute("aria-label", reste>=0 ? `Il reste ${euro(reste)} sur ${euro(budget)}` : `Budget dépassé de ${euro(-reste)}`);
+  arc.setAttribute("stroke", part<0.2 ? "#F0A93B" : "#F1E6D3");
+  $("reste").textContent = euro(Math.max(0,reste));
+  $("resteSous").textContent = reste>0 ? "restants sur "+euro(budget) : "budget épuisé";
+  $("anneau").setAttribute("aria-label", reste>0 ? `Il reste ${euro(reste)} sur ${euro(budget)}` : `Budget de ${euro(budget)} épuisé`);
   $("depense").textContent = euro(total);
   $("parJourLib").textContent = estCourant ? "Par jour" : "Budget";
   $("parJour").textContent = estCourant ? (reste>0 ? euro(reste/joursRestants) : euro(0)) : euro(budget);
@@ -262,7 +262,7 @@ function rendre(){
 
   const al = $("alerte");
   al.className = ""; al.textContent = "";
-  if(reste<0){ al.className="depasse"; al.textContent = "Budget dépassé de "+euro(-reste)+"."; }
+  if(reste<=0){ al.className="epuise"; al.textContent = "Budget du mois épuisé."; }
   else if(estCourant && part<0.2){ al.className="bas"; al.textContent = "Plus que "+euro(reste)+" pour "+joursRestants+" jour"+(joursRestants>1?"s":"")+"."; }
 
   $("zoneAjout").hidden = !estCourant;
